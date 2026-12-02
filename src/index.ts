@@ -62,6 +62,10 @@ io.on('connection', socket => {
     ioDebug('connection established!');
     io.to(`${socket.id}`).emit('init-room');
     socket.on('join-room', async roomID => {
+        if (typeof roomID !== 'string') {
+            return;
+        }
+
         serverDebug(`${socket.id} has joined ${roomID} for url ${socket.conn.request.url}`);
         await socket.join(roomID);
         const sockets = await io.in(roomID).fetchSockets();
@@ -131,6 +135,10 @@ io.on('connection', socket => {
     });
 
     socket.on('user-follow', async (payload: OnUserFollowedPayload) => {
+        if (typeof payload?.userToFollow?.socketId !== 'string') {
+            return;
+        }
+
         const roomID = `follow@${payload.userToFollow.socketId}`;
 
         switch (payload.action) {
