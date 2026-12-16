@@ -92,9 +92,25 @@ io.on('connection', socket => {
         );
     });
 
+    /**
+     * Whether this socket may broadcast to the given room: a room it has joined, or
+     * its own follow room, where the followed user sends its viewport without joining.
+     *
+     * @param {unknown} roomID - The room the client wants to broadcast to.
+     * @returns {boolean}
+     */
+    const canBroadcastTo = (roomID: unknown): roomID is string =>
+        typeof roomID === 'string' && (socket.rooms.has(roomID) || roomID === `follow@${socket.id}`);
+
     socket.on(
       'server-broadcast',
       (roomID: string, encryptedData: ArrayBuffer, iv: Uint8Array) => {
+          if (!canBroadcastTo(roomID)) {
+              socketDebug(`${socket.id} cannot send updates to ${roomID}: not in the room`);
+
+              return;
+          }
+
           socketDebug(`${socket.id} sends update to ${roomID}`);
           socket.broadcast.to(roomID).emit('client-broadcast', encryptedData, iv);
       }
@@ -103,6 +119,12 @@ io.on('connection', socket => {
     socket.on(
       'server-volatile-broadcast',
       (roomID: string, encryptedData: ArrayBuffer, iv: Uint8Array) => {
+          if (!canBroadcastTo(roomID)) {
+              socketDebug(`${socket.id} cannot send volatile updates to ${roomID}: not in the room`);
+
+              return;
+          }
+
           socketDebug(`${socket.id} sends volatile update to ${roomID}`);
           socket.volatile.broadcast
           .to(roomID)
