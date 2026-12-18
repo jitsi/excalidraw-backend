@@ -102,7 +102,7 @@ export class SocketIOMetrics {
      * @returns {void}
      */
     public start() {
-        if (!this.expressServer?.listening) {
+        if (!this.expressServer?.listening && this.options.port > 0) {
             this.initServer();
         }
     }
@@ -113,7 +113,9 @@ export class SocketIOMetrics {
      * @returns {Promise<void>} A promise that resolves when the server has been closed.
      */
     public async close() {
-        return this.expressServer.close();
+        if (typeof(this.expressServer) !== "undefined") {
+            return this.expressServer.close();
+        }
     }
 
     /**
