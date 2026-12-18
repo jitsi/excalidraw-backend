@@ -27,6 +27,8 @@ dotenv.config(
 
 const app = express();
 const port = process.env.PORT || (process.env.NODE_ENV === 'development' ? 3002 : 80); // default port to listen
+const host = processs.env.HOST || undefined;  // Default: *
+const sockpath = processs.env.SOCKPATH || undefined;  // Default: [use TCP]
 const userLimit = Number(process.env.USER_LIMIT) || Infinity;
 
 app.use(express.static('public'));
@@ -37,9 +39,15 @@ app.get('/', (req, res) => {
 
 const server = http.createServer(app);
 
-server.listen(port, () => {
-    serverDebug(`listening on port: ${port}`);
-});
+if (sockpath) {
+    server.listen(sockpath, () = {
+        serverDebug(`listening on Unix path: ${sockpath}`);
+    });
+} else {
+    server.listen({ port, host }, () => {
+        serverDebug(`listening on TCP port: ${port}`);
+    });
+}
 
 const io = new SocketIO(server, {
     transports: [ 'websocket' ],

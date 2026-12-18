@@ -20,6 +20,8 @@ import * as prom from 'prom-client';
 import * as io from 'socket.io';
 
 const port = process.env.PROMETHEUS_PORT || 9090;
+const host = processs.env.PROMETHEUS_HOST || undefined;  // Default: *
+const sockpath = processs.env.PROMETHEUS_SOCKPATH || undefined;  // Default: [use TCP]
 
 
 export interface IMetricsOptions {
@@ -60,6 +62,8 @@ export class SocketIOMetrics {
 
     private defaultOptions: IMetricsOptions = {
         port,
+        host,
+        sockpath,
         path: '/metrics',
         createServer: true,
         collectDefaultMetrics: false,
@@ -102,7 +106,7 @@ export class SocketIOMetrics {
      * @returns {void}
      */
     public start() {
-        if (!this.expressServer?.listening) {
+        if (!this.expressServer?.listening && (this.options.port > 0 || this.options.sockpath)) {
             this.initServer();
         }
     }
@@ -113,7 +117,9 @@ export class SocketIOMetrics {
      * @returns {Promise<void>} A promise that resolves when the server has been closed.
      */
     public async close() {
-        return this.expressServer.close();
+        if (typeof(this.expressServer) !== "undefined") {
+            return this.expressServer.close();
+        }
     }
 
     /**
@@ -123,7 +129,7 @@ export class SocketIOMetrics {
      */
     private initServer() {
         this.express = express();
-        this.expressServer = this.express.listen(this.options.port);
+        this.expressServer = this.express.listen(this.options.port, this.options.host, this.options.sockpath);
         const path = this.options.path || '/metrics';
 
         this.express.get(path, async (_req: express.Request, res: express.Response) => {
